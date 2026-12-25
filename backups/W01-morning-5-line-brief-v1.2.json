@@ -1,0 +1,287 @@
+{
+  "name": "W01 — Morning 5-line brief",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "b85f44e4-53a7-4edb-ba86-0f7fcba11f9f",
+      "name": "Every weekday 7:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "id"
+        },
+        "returnAll": false,
+        "limit": 20,
+        "timeMin": "={{ $now.startOf('day').toISO() }}",
+        "timeMax": "={{ $now.endOf('day').toISO() }}",
+        "options": {
+          "singleEvents": true,
+          "orderBy": "startTime"
+        }
+      },
+      "id": "b284710e-496b-456c-9057-d915e60fec0a",
+      "name": "Today calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        480,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 10,
+        "simple": true,
+        "filters": {
+          "q": "is:unread in:inbox newer_than:2d -category:promotions -category:social"
+        },
+        "options": {}
+      },
+      "id": "c9f08bb2-5ec7-4940-b0fb-81a3d6530ed9",
+      "name": "Unread email 2 days",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        720,
+        300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Open items",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "cca24e2a-2f4e-434c-8388-817326341f32",
+      "name": "Open items sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        300
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Pulls today's calendar, waiting email and open items into one prompt.\nfunction cleanMail(m) {\n  const h = m.headers || {};\n  let from = '';\n  if (typeof m.from === 'string') from = m.from;\n  else if (m.from && m.from.text) from = m.from.text;\n  else if (m.from && m.from.value && m.from.value[0]) from = m.from.value[0].address || m.from.value[0].name || '';\n  else from = h.from || h.From || m.From || '';\n  const subject = m.subject || h.subject || m.Subject || m.Subject || '(no subject)';\n  return ('- ' + from + ' — ' + subject).trim();\n}\n\nconst events = $('Today calendar').all().map(i => i.json).filter(e => e && (e.id || e.summary));\nconst eventLines = events.map(e => {\n  const start = (e.start && (e.start.dateTime || e.start.date)) || '';\n  const time = start.indexOf('T') > -1 ? start.slice(11, 16) : 'All day';\n  return '- ' + time + ' ' + (e.summary || '(no title)');\n});\n\nconst mails = $('Unread email 2 days').all().map(i => i.json).filter(m => m && (m.id || m.headers || m.subject));\nconst mailLines = mails.map(cleanMail);\n\nconst rows = $input.all().map(i => i.json).filter(r => r && (r.Task || r.task));\nconst today = new Date();\nconst overdue = rows.filter(r => {\n  const due = r.Due || r.due || r['Due date'];\n  const status = String(r.Status || r.status || '').toLowerCase();\n  return due && new Date(due) < today && status !== 'done';\n});\nconst overdueLines = overdue.slice(0, 6).map(r => '- ' + (r.Task || r.task) + ' (due ' + (r.Due || r.due || r['Due date']) + ')');\n\nconst prompt = [\n  'Date: ' + today.toISOString().slice(0, 10),\n  '',\n  'TODAY CALENDAR:',\n  eventLines.length ? eventLines.join('\\n') : '- (nothing scheduled)',\n  '',\n  'UNREAD EMAIL (last 2 days, waiting for me):',\n  mailLines.length ? mailLines.slice(0, 10).join('\\n') : '- (none)',\n  '',\n  'OVERDUE OPEN ITEMS:',\n  overdueLines.length ? overdueLines.join('\\n') : '- (none overdue)',\n  '',\n  'Write the morning brief in exactly 5 numbered lines:',\n  '1) Today, in one line',\n  '2) Needs a reply',\n  '3) Late or slipping',\n  '4) Do this first',\n  '5) Safe to ignore today',\n  'Plain English, no greeting, no sign-off, no emoji. If a part is empty, write \"clear\". Do not invent items that are not in the input.'\n].join('\\n');\n\nreturn [{ json: { prompt, eventCount: events.length, emailCount: mails.length, overdueCount: overdue.length } }];"
+      },
+      "id": "4beb230f-430e-4795-b174-32cccdbbebff",
+      "name": "Build brief prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "Gemini 3.5 Flash Lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are the no-nonsense chief of staff for a small-business owner. You turn raw calendar, email and task data into a 5-line morning brief. Be specific, short and calm. Never invent an item, a person or a deadline that is not in the input. Output only the 5 numbered lines.\n\n{{ $json.prompt }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "id": "a3acbab8-eed5-469b-b547-3dd4630dfdb1",
+      "name": "Write the 5-line brief",
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ '*Morning brief — ' + $now.toFormat('yyyy-LL-dd') + '*\\n' + $json.content.parts[0].text }}",
+        "otherOptions": {}
+      },
+      "id": "6f7d993e-71d6-40ea-8894-1d776f1ec26a",
+      "name": "Post to Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1680,
+        300
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "YOUR_EMAIL@example.com",
+        "subject": "=Morning brief — {{ $now.toFormat('yyyy-LL-dd') }}",
+        "emailType": "text",
+        "message": "={{ $json.content.parts[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2024c85e-12c8-4ff0-8721-7754e3ddd7b8",
+      "name": "Email it to yourself (optional)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        480
+      ],
+      "disabled": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "content": "## W01 — Morning 5-line brief (v1.2)\n\n**WHAT TO CHANGE AFTER IMPORT**\n1. Connect credentials: Google Calendar, Gmail, Google Sheets, Google Gemini, Slack.\n2. `Write the 5-line brief` uses Google Gemini `models/gemini-3.5-flash-lite` (the Make blueprint uses OpenAI `gpt-4o-mini`).\n3. `Today calendar` → leave `primary` or pick your calendar (Always Output Data + Execute Once are on, so an empty day still runs).\n4. `Open items sheet` → pick your copy of the tracker → tab **Open items** (headers: Task | Owner | Due | Status).\n5. `Post to Slack` → pick your channel.\n6. `Email it to yourself` is disabled — enable it and put your address if you prefer email.\n7. Workflow menu → Settings → **Timezone** = your timezone (the 7:00 trigger uses it).\n\n**FIRST RUN** — click *Execute workflow*. Check the Slack message before you activate.\n**WHAT BREAKS** — Google asks you to reconnect (re-authorise); 0 emails in 2 days is normal (\"clear\").\n**VALIDATION** — re-imported in n8n Cloud 2026-12-25. Live execution check 2026-12-24 KST: one W01 test copy ran once end-to-end with Google Gemini (5-line output). Repeat runs and free-tier rate limits / 429 behavior NOT tested.",
+        "height": 620,
+        "width": 440,
+        "color": 7
+      },
+      "id": "996bf2a6-658a-467e-aec6-3d2d81d2ecdc",
+      "name": "READ ME — what to change",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -40
+      ]
+    }
+  ],
+  "connections": {
+    "Every weekday 7:00": {
+      "main": [
+        [
+          {
+            "node": "Today calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Today calendar": {
+      "main": [
+        [
+          {
+            "node": "Unread email 2 days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unread email 2 days": {
+      "main": [
+        [
+          {
+            "node": "Open items sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open items sheet": {
+      "main": [
+        [
+          {
+            "node": "Build brief prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build brief prompt": {
+      "main": [
+        [
+          {
+            "node": "Write the 5-line brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the 5-line brief": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email it to yourself (optional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dce23875-74d0-40ad-8c70-1ad4c061185d",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
