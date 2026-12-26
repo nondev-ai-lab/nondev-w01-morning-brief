@@ -72,6 +72,10 @@ It is a read-and-summarise workflow: it never replies to anyone or sends anythin
 
 ## Validation and honest limits
 
+> **Gemini free tier — privacy:** Google's unpaid Gemini API tier may use inputs/outputs to improve its products and may be reviewed by humans. Do not send sensitive or personal data (especially unread email sender/subject lines and calendar titles read by this workflow) on the free tier.
+>
+> **EEA / Switzerland / UK notice:** Google's Gemini API terms restrict offering API clients to EEA, Switzerland, and UK users to the paid tier. If you are in those regions or deploy this for users there, review Google's current Gemini API terms and use a paid API key.
+
 - **Import check:** the v1.3 JSON in this repo re-imported cleanly in n8n Cloud on 2026-12-25.
 - **Live execution:** 2026-12-25 (KST) — the exact v1.3 JSON ran in n8n Cloud: **3 runs Succeeded — ID#10 6.596s, ID#11 4.79s (normal: 4 sheet rows with 1 overdue row, 3 unread emails) and ID#12 3.695s (empty inbox)**, `models/gemini-3.5-flash-lite`, $0.
 - **What the runs showed:** the overdue row (`Due` before today, `Status` not `Done`) was counted (`overdueCount: 1`); a Gemini reply that came back split into two parts was posted to Slack in full; with 0 unread emails and 0 events the brief still arrived with all five lines.
@@ -147,3 +151,5 @@ This repository is the free W01 workflow. The paid pack is optional.
 MIT — see [`LICENSE`](LICENSE).
 
 Not affiliated with, endorsed by or sponsored by n8n, Google, Slack or Gumroad. Product names and trademarks belong to their owners. You use your own accounts and API keys and are responsible for usage costs and for each service's terms. Validation is limited to the single live test described above; no specific outcome is guaranteed.
+
+Provided as is, with no support guaranteed. Never post receipts or API keys in public Issues.
