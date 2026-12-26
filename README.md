@@ -130,9 +130,17 @@ screenshots/
 ## Free sample and the $9 Quick-Start pack
 
 - **Free sample ($0+):** [Get the free sample on Gumroad](https://nondevlab.gumroad.com/l/nondev-free-sample?utm_source=github&utm_medium=readme&utm_campaign=w01_search)
-- **$9 Quick-Start (14 files):** [Get the Quick-Start pack on Gumroad](https://nondevlab.gumroad.com/l/nondev-quickstart?utm_source=github&utm_medium=readme&utm_campaign=w01_search) — 8 starter prompts, this workflow in both n8n and Make formats, the Approval Rule, a 15-minute morning routine SOP, and the three Google Sheets templates (`Open items`, `Invoices`, `Action items`).
+- **$9 Quick-Start (15 files):** [Get the Quick-Start pack on Gumroad](https://nondevlab.gumroad.com/l/nondev-quickstart?utm_source=github&utm_medium=readme&utm_campaign=w01_search) — 8 starter prompts, this workflow in both n8n and Make formats, the Approval Rule, a 15-minute morning routine SOP, and the three Google Sheets templates (`Open items`, `Invoices`, `Action items`).
 
 This repository is the free W01 workflow. The paid pack is optional.
+
+## What's next — the other free templates
+
+| Free template | What it does | Where |
+|---|---|---|
+| **W01 · Morning 5-line brief** | Weekday 07:00: Google Calendar + unread Gmail + overdue rows → 5-line Gemini brief → Slack | [this repo](https://github.com/nondev-ai-lab/nondev-w01-morning-brief) |
+| W04 · Receipt & expense logger | Receipt email → Gemini → one Google Sheets `Expenses` row | [nondev-ai-lab/nondev-w04-receipt-expense-logger](https://github.com/nondev-ai-lab/nondev-w04-receipt-expense-logger) |
+| W02 · One video → 7-slide carousel | Video transcript → Gemini → review Google Doc + `Content queue` row | [nondev-ai-lab/nondev-w02-video-to-carousel](https://github.com/nondev-ai-lab/nondev-w02-video-to-carousel) |
 
 ## License and disclaimer
 
